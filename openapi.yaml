@@ -1,0 +1,202 @@
+openapi: 3.0.3
+info:
+  title: Invoice Upload & Validation Service
+  version: 1.0.0
+  description: |
+    Service to upload CSV/XLSX invoice files, validate rows, annotate errors, group multi-line invoices, and simulate sequential invoice creation.
+servers:
+  - url: http://localhost:3000
+paths:
+  /health:
+    get:
+      summary: Health check
+      responses:
+        '200':
+          description: Service is running
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: ok
+
+  /upload-invoices:
+    post:
+      summary: Upload invoice file (CSV/XLS/XLSX)
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file:
+                  type: string
+                  format: binary
+              required:
+                - file
+      responses:
+        '200':
+          description: Processed upload
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UploadResponse'
+              examples:
+                example:
+                  value:
+                    counts:
+                      totalRows: 6
+                      invalidRows: 3
+                      validInvoices: 2
+                      createdSuccess: 2
+                      createdFailed: 0
+                    invoices:
+                      - invoiceNumber: INV-1001
+                        date: 2025-09-15T00:00:00.000Z
+                        customerName: Globex
+                        totalAmount: 35
+                        lineItems:
+                          - description: Widget A
+                            quantity: 2
+                            price: 10
+                            total: 20
+                          - description: Widget B
+                            quantity: 3
+                            price: 5
+                            total: 15
+                          - description: Widget C
+                            quantity: 1
+                            price: 0
+                            total: 0
+                        source:
+                          rowIndexes: [2, 3, 4]
+                    errorsByRow:
+                      - rowIndex: 5
+                        errors: Date must be DD/MM/YYYY and valid
+                    downloadUrl: /downloads/invoices_sample-<timestamp>_annotated.csv
+        '400':
+          description: Bad request (e.g., invalid headers or unsupported file type)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    example: CSV headers missing required columns
+        '500':
+          description: Server error processing file
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    example: Failed to process file.
+
+  /downloads/{filename}:
+    get:
+      summary: Download annotated file
+      parameters:
+        - in: path
+          name: filename
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Annotated file
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        '404':
+          description: File not found
+
+components:
+  schemas:
+    LineItem:
+      type: object
+      properties:
+        description:
+          type: string
+        quantity:
+          type: number
+        price:
+          type: number
+        total:
+          type: number
+      required: [description, quantity, price, total]
+
+    Invoice:
+      type: object
+      properties:
+        invoiceNumber:
+          type: string
+        date:
+          type: string
+          format: date-time
+          description: ISO UTC converted from DD/MM/YYYY
+        customerName:
+          type: string
+        totalAmount:
+          type: number
+        lineItems:
+          type: array
+          items:
+            $ref: '#/components/schemas/LineItem'
+        source:
+          type: object
+          properties:
+            rowIndexes:
+              type: array
+              items:
+                type: integer
+      required: [invoiceNumber, date, customerName, totalAmount, lineItems]
+
+    UploadCounts:
+      type: object
+      properties:
+        totalRows:
+          type: integer
+        invalidRows:
+          type: integer
+        validInvoices:
+          type: integer
+        createdSuccess:
+          type: integer
+        createdFailed:
+          type: integer
+
+    RowError:
+      type: object
+      properties:
+        rowIndex:
+          type: integer
+        errors:
+          type: string
+
+    UploadResponse:
+      type: object
+      properties:
+        counts:
+          $ref: '#/components/schemas/UploadCounts'
+        invoices:
+          type: array
+          items:
+            $ref: '#/components/schemas/Invoice'
+        errorsByRow:
+          type: array
+          items:
+            $ref: '#/components/schemas/RowError'
+        downloadUrl:
+          type: string
+      required: [counts, invoices, errorsByRow, downloadUrl]
+
+
+

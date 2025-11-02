@@ -1,0 +1,7 @@
+"Invoice Number","Date","Customer Name","Total Amount","Item Description","Item Quantity","Item Price","Item Total","Errors"
+"INV-1001","15/09/2025","Globex","","Widget A","2","10","20",""
+"INV-1001","15/09/2025","Globex","","Widget B","3","5","15",""
+"INV-1001","15/09/2025","Globex","35","Widget C","1","0","0",""
+"INV-1002","01/13/2025","Initech","","Gadget","1","12","12","Date must be DD/MM/YYYY and valid"
+"INV-1003","05/10/2025","Initrode","","Thing","","-5","","Item Quantity is required; Item Price must be a non-negative number"
+"INV-1004","07/10/2025","Acme","100","Bolt","2","10","50","Item Total mismatch (quantity x price); Total Amount does not match sum of line items"
